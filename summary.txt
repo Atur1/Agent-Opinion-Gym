@@ -1,17 +1,44 @@
 === SUMMARY ===
-MVP accuracy: 0.950
-Baseline accuracy: 0.950
-Accuracy delta: 0.000
+condition
+baseline                     0.975
+hybrid_0.50_gap_0.15         0.975
+lowest_trust_original_mvp    0.975
+threshold_0.25               0.975
+threshold_0.50               0.975
+threshold_0.75               0.975
+Name: final_correct, dtype: float64
 
-=== BY PUZZLE TYPE ===
-puzzle_type
-deceptive    0.9
-easy         1.0
-Name: MVP, dtype: float64
-puzzle_type
-deceptive    0.9
-easy         1.0
-Name: Baseline, dtype: float64
+=== BY CONDITION AND PUZZLE TYPE ===
+condition                  puzzle_type
+baseline                   deceptive      0.95
+                           easy           1.00
+hybrid_0.50_gap_0.15       deceptive      0.95
+                           easy           1.00
+lowest_trust_original_mvp  deceptive      0.95
+                           easy           1.00
+threshold_0.25             deceptive      0.95
+                           easy           1.00
+threshold_0.50             deceptive      0.95
+                           easy           1.00
+threshold_0.75             deceptive      0.95
+                           easy           1.00
+Name: final_correct, dtype: float64
 
-False removal rate: 0.900
-Average agreement level: 0.988
+=== FALSE REMOVAL RATE ===
+condition
+hybrid_0.50_gap_0.15         0.000
+lowest_trust_original_mvp    1.000
+threshold_0.25               0.000
+threshold_0.50               0.025
+threshold_0.75               0.050
+Name: false_removal, dtype: float64
+
+=== AVERAGE ACTIVE AGENTS ===
+condition
+baseline                     5.00
+hybrid_0.50_gap_0.15         5.00
+lowest_trust_original_mvp    4.00
+threshold_0.25               5.00
+threshold_0.50               4.95
+threshold_0.75               4.90
+Name: num_active_agents, dtype: float64

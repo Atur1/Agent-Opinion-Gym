@@ -1,85 +1,88 @@
-import pandas as pd
+"""Plot utilities for improved experiment_summary.csv and agent_trace.csv outputs."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import pandas as pd
 
-df_mvp = pd.read_csv("mvp_results.csv")
-df_base = pd.read_csv("baseline_results.csv")
 
-def plot_accuracy_comparison(df_mvp, df_base):
-    mvp_acc = df_mvp["correct"].mean()
-    base_acc = df_base["correct"].mean()
+def _ensure_dir(path: str | Path) -> Path:
+    out = Path(path)
+    out.mkdir(parents=True, exist_ok=True)
+    return out
 
-    labels = ["Baseline", "MVP"]
-    values = [base_acc, mvp_acc]
 
-    plt.figure()
-    plt.bar(labels, values)
-    plt.title("Final Accuracy Comparison")
+def plot_accuracy_comparison(df_summary: pd.DataFrame, output_dir: str | Path = "outputs/plots") -> Path:
+    out = _ensure_dir(output_dir)
+    values = df_summary.groupby("condition")["final_correct"].mean().sort_index()
+    plt.figure(figsize=(9, 5))
+    plt.bar(values.index.astype(str), values.values)
+    plt.title("Final Accuracy by Condition")
     plt.ylabel("Accuracy")
-    plt.xlabel("Method")
-    plt.show()
+    plt.xlabel("Condition")
+    plt.xticks(rotation=30, ha="right")
+    plt.tight_layout()
+    path = out / "accuracy_by_condition.png"
+    plt.savefig(path, dpi=200)
+    plt.close()
+    return path
 
-def plot_accuracy_by_type(df_mvp, df_base):
-    mvp_group = df_mvp.groupby("type")["correct"].mean()
-    base_group = df_base.groupby("type")["correct"].mean()
 
-    labels = mvp_group.index.tolist()
-
-    x = range(len(labels))
-
-    plt.figure()
-    plt.bar(x, base_group.values, width=0.4, label="Baseline")
-    plt.bar([i + 0.4 for i in x], mvp_group.values, width=0.4, label="MVP")
-
-    plt.xticks([i + 0.2 for i in x], labels)
+def plot_accuracy_by_type(df_summary: pd.DataFrame, output_dir: str | Path = "outputs/plots") -> Path:
+    out = _ensure_dir(output_dir)
+    pivot = df_summary.pivot_table(index="puzzle_type", columns="condition", values="final_correct", aggfunc="mean")
+    pivot.plot(kind="bar", figsize=(9, 5))
     plt.title("Accuracy by Puzzle Type")
     plt.ylabel("Accuracy")
     plt.xlabel("Puzzle Type")
-    plt.legend()
-    plt.show()
+    plt.xticks(rotation=0)
+    plt.tight_layout()
+    path = out / "accuracy_by_puzzle_type.png"
+    plt.savefig(path, dpi=200)
+    plt.close()
+    return path
 
-def plot_false_removal_rate(df_mvp):
-    # Count cases where:
-    # - agent was removed
-    # - final answer was correct
-    false_removals = df_mvp[
-        (df_mvp["removed_agent"].notna()) &
-        (df_mvp["correct"] == 1)
+
+def plot_false_removal_rate(df_summary: pd.DataFrame, output_dir: str | Path = "outputs/plots") -> Path:
+    out = _ensure_dir(output_dir)
+    removable = df_summary[df_summary["removal_policy"] != "none"]
+    values = removable.groupby("condition")["false_removal"].mean().sort_index()
+    plt.figure(figsize=(9, 5))
+    plt.bar(values.index.astype(str), values.values)
+    plt.title("False Removal Rate by Pruning Condition")
+    plt.ylabel("False Removal Rate")
+    plt.xlabel("Condition")
+    plt.xticks(rotation=30, ha="right")
+    plt.tight_layout()
+    path = out / "false_removal_rate.png"
+    plt.savefig(path, dpi=200)
+    plt.close()
+    return path
+
+
+def plot_active_agents(df_summary: pd.DataFrame, output_dir: str | Path = "outputs/plots") -> Path:
+    out = _ensure_dir(output_dir)
+    pivot = df_summary.pivot_table(index="condition", values="num_active_agents", aggfunc="mean")
+    plt.figure(figsize=(9, 5))
+    plt.bar(pivot.index.astype(str), pivot["num_active_agents"].values)
+    plt.title("Average Number of Active Agents After Pruning")
+    plt.ylabel("Active Agents")
+    plt.xlabel("Condition")
+    plt.xticks(rotation=30, ha="right")
+    plt.tight_layout()
+    path = out / "active_agents.png"
+    plt.savefig(path, dpi=200)
+    plt.close()
+    return path
+
+
+def run_all_plots(summary_csv: str = "experiment_summary.csv", output_dir: str = "outputs/plots") -> list[Path]:
+    df_summary = pd.read_csv(summary_csv)
+    return [
+        plot_accuracy_comparison(df_summary, output_dir),
+        plot_accuracy_by_type(df_summary, output_dir),
+        plot_false_removal_rate(df_summary, output_dir),
+        plot_active_agents(df_summary, output_dir),
     ]
-
-    rate = len(false_removals) / len(df_mvp)
-
-    plt.figure()
-    plt.bar(["False Removal Rate"], [rate])
-    plt.title("False Removal Rate")
-    plt.ylabel("Rate")
-    plt.show()
-
-def plot_active_agents(df_mvp):
-    counts = df_mvp["num_active"].value_counts().sort_index()
-
-    plt.figure()
-    plt.bar(counts.index.astype(str), counts.values)
-    plt.title("Active Agents After Pruning")
-    plt.xlabel("Number of Agents")
-    plt.ylabel("Frequency")
-    plt.show()
-
-def plot_accuracy_distribution(df_mvp, df_base):
-    plt.figure()
-
-    plt.hist(df_base["correct"], bins=2, alpha=0.5, label="Baseline")
-    plt.hist(df_mvp["correct"], bins=2, alpha=0.5, label="MVP")
-
-    plt.title("Accuracy Distribution")
-    plt.xlabel("Correct (1) / Incorrect (0)")
-    plt.ylabel("Frequency")
-    plt.legend()
-    plt.show()
-
-
-def run_all_plots():
-    plot_accuracy_comparison(df_mvp, df_base)
-    plot_accuracy_by_type(df_mvp, df_base)
-    plot_false_removal_rate(df_mvp)
-    plot_active_agents(df_mvp)
-    plot_accuracy_distribution(df_mvp, df_base)

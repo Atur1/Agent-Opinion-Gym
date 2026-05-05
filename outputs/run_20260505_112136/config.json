@@ -1,0 +1,68 @@
+[
+  {
+    "condition": "baseline",
+    "model": "gpt-4o-mini",
+    "trust_method": "confidence_weighted",
+    "removal_policy": "none",
+    "trust_threshold": null,
+    "min_trust_gap": 0.15,
+    "verbose": true,
+    "use_cache": true,
+    "output_dir": "outputs"
+  },
+  {
+    "condition": "lowest_trust_original_mvp",
+    "model": "gpt-4o-mini",
+    "trust_method": "mean",
+    "removal_policy": "lowest",
+    "trust_threshold": null,
+    "min_trust_gap": 0.15,
+    "verbose": true,
+    "use_cache": true,
+    "output_dir": "outputs"
+  },
+  {
+    "condition": "threshold_0.50",
+    "model": "gpt-4o-mini",
+    "trust_method": "confidence_weighted",
+    "removal_policy": "threshold",
+    "trust_threshold": 0.5,
+    "min_trust_gap": 0.15,
+    "verbose": true,
+    "use_cache": true,
+    "output_dir": "outputs"
+  },
+  {
+    "condition": "hybrid_0.50_gap_0.15",
+    "model": "gpt-4o-mini",
+    "trust_method": "historical",
+    "removal_policy": "hybrid",
+    "trust_threshold": 0.5,
+    "min_trust_gap": 0.15,
+    "verbose": true,
+    "use_cache": true,
+    "output_dir": "outputs"
+  },
+  {
+    "condition": "threshold_0.25",
+    "model": "gpt-4o-mini",
+    "trust_method": "confidence_weighted",
+    "removal_policy": "threshold",
+    "trust_threshold": 0.25,
+    "min_trust_gap": 0.15,
+    "verbose": true,
+    "use_cache": true,
+    "output_dir": "outputs"
+  },
+  {
+    "condition": "threshold_0.75",
+    "model": "gpt-4o-mini",
+    "trust_method": "confidence_weighted",
+    "removal_policy": "threshold",
+    "trust_threshold": 0.75,
+    "min_trust_gap": 0.15,
+    "verbose": true,
+    "use_cache": true,
+    "output_dir": "outputs"
+  }
+]
