@@ -1,0 +1,17 @@
+=== SUMMARY ===
+MVP accuracy: 0.950
+Baseline accuracy: 0.950
+Accuracy delta: 0.000
+
+=== BY PUZZLE TYPE ===
+puzzle_type
+deceptive    0.9
+easy         1.0
+Name: MVP, dtype: float64
+puzzle_type
+deceptive    0.9
+easy         1.0
+Name: Baseline, dtype: float64
+
+False removal rate: 0.900
+Average agreement level: 0.988
