@@ -16,14 +16,15 @@ def display_outputs(stage, outputs):
         print(f"      Reasoning: {reasoning}")
 
 
-def run_experiment(remove_agent=True, condition="mvp", verbose=False):
+def run_experiment(remove_agent=True, condition="mvp", trust_threshold=None, verbose=False):
     puzzles = generate_puzzles()
     summary_rows = []
     trace_rows = []
 
     for pid, puzzle in enumerate(puzzles, start=1):
         agents = build_agents()
-        active_agents = list(range(5))
+        agent_by_id = {a.id: a for a in agents}
+        active_agents = list(agent_by_id.keys())
         if verbose:
             print(f"\n=== Puzzle {pid}/{len(puzzles)} | {puzzle['type'].upper()} ===")
             print(f"Question: {puzzle['question']}")
@@ -49,17 +50,24 @@ def run_experiment(remove_agent=True, condition="mvp", verbose=False):
                 total = len(opinions)
                 print(f"    Agent {agent_id} rated peers correct {score}/{total}")
 
-        trust = compute_trust(opinion_matrix, list(range(len(agents))))
-        removed = None
-        removed_correct = None
+        trust = compute_trust(opinion_matrix, list(agent_by_id.keys()))
+        removed_agents = []
         if remove_agent:
-            removed = min(trust, key=trust.get)
-            active_agents.remove(removed)
-            removed_output = next((o for o in r2 if o["agent_id"] == removed), None)
-            if removed_output is not None:
-                removed_correct = int(normalize_answer(removed_output["answer"]) == normalize_answer(puzzle["answer"]))
+            if trust_threshold is None:
+                removed_agents = [min(trust, key=trust.get)]
+            else:
+                removed_agents = [j for j, t in trust.items() if t < trust_threshold]
+                if len(removed_agents) >= len(active_agents):
+                    highest = max(trust, key=trust.get)
+                    removed_agents = [j for j in active_agents if j != highest]
+            for removed in removed_agents:
+                if removed in active_agents:
+                    active_agents.remove(removed)
             if verbose:
-                print(f"  Removed agent: {removed} (trust={trust[removed]:.3f})")
+                if removed_agents:
+                    print(f"  Removed agents: {removed_agents} (threshold={trust_threshold})")
+                else:
+                    print(f"  No agents removed under threshold {trust_threshold}")
         else:
             if verbose:
                 print("  No agent removal in baseline mode")
@@ -90,21 +98,20 @@ def run_experiment(remove_agent=True, condition="mvp", verbose=False):
             print(f"  Correct: {correct}")
             print("  " + "-" * 40)
 
-        round1_majority = majority_vote(r1)
-        round2_majority = majority_vote(r2)
-
-        removed_answer = None
-        removed_reasoning = None
-        removed_trust = None
-        if removed is not None:
+        removed_agents_details = []
+        for removed in removed_agents:
             removed_output = next((o for o in r2 if o["agent_id"] == removed), None)
-            if removed_output is not None:
-                removed_answer = removed_output["answer"]
-                removed_reasoning = removed_output.get("reasoning", "")
-            removed_trust = trust.get(removed, None)
+            removed_agents_details.append({
+                "agent_id": removed,
+                "correct": int(normalize_answer(removed_output["answer"]) == normalize_answer(puzzle["answer"])) if removed_output is not None else None,
+                "answer": removed_output["answer"] if removed_output is not None else None,
+                "reasoning": removed_output.get("reasoning", "") if removed_output is not None else None,
+                "trust": trust.get(removed),
+            })
 
         summary_rows.append({
             "condition": condition,
+            "trust_threshold": trust_threshold,
             "puzzle_id": pid,
             "puzzle_type": puzzle["type"],
             "question": puzzle["question"],
@@ -114,23 +121,21 @@ def run_experiment(remove_agent=True, condition="mvp", verbose=False):
             "final_correct": correct,
             "agreement_level": agreement_level,
             "num_active_agents": len(active_agents),
-            "removed_agent": removed,
-            "removed_agent_correct": removed_correct,
-            "removed_agent_answer": removed_answer,
-            "removed_agent_reasoning": removed_reasoning,
-            "removed_agent_trust": removed_trust,
-            "round1_majority": round1_majority,
-            "round2_majority": round2_majority,
+            "removed_agents": json.dumps(removed_agents_details),
+            "round1_majority": majority_vote(r1),
+            "round2_majority": majority_vote(r2),
         })
 
-        peer_scores_received = {j: {} for j in range(len(agents))}
+        peer_scores_received = {j: {} for j in agent_by_id.keys()}
         for i, votes in opinion_matrix.items():
             for j, score in votes.items():
                 peer_scores_received[j][i] = score
 
         for out in r1:
+            agent_meta = agent_by_id[out["agent_id"]]
             trace_rows.append({
                 "condition": condition,
+                "trust_threshold": trust_threshold,
                 "puzzle_id": pid,
                 "puzzle_type": puzzle["type"],
                 "agent_id": out["agent_id"],
@@ -142,14 +147,18 @@ def run_experiment(remove_agent=True, condition="mvp", verbose=False):
                 "peer_context_used": 0,
                 "active_in_round3": int(out["agent_id"] in active_agents),
                 "trust_score": trust.get(out["agent_id"]),
-                "was_removed": int(out["agent_id"] == removed) if removed is not None else 0,
+                "was_removed": int(out["agent_id"] in removed_agents),
                 "peer_scores_given": None,
                 "peer_scores_received": None,
+                "style_prompt": agent_meta.style_prompt,
+                "temperature": agent_meta.temperature,
             })
 
         for out in r2:
+            agent_meta = agent_by_id[out["agent_id"]]
             trace_rows.append({
                 "condition": condition,
+                "trust_threshold": trust_threshold,
                 "puzzle_id": pid,
                 "puzzle_type": puzzle["type"],
                 "agent_id": out["agent_id"],
@@ -161,14 +170,18 @@ def run_experiment(remove_agent=True, condition="mvp", verbose=False):
                 "peer_context_used": 1,
                 "active_in_round3": int(out["agent_id"] in active_agents),
                 "trust_score": trust.get(out["agent_id"]),
-                "was_removed": int(out["agent_id"] == removed) if removed is not None else 0,
+                "was_removed": int(out["agent_id"] in removed_agents),
                 "peer_scores_given": json.dumps(opinion_matrix.get(out["agent_id"], {})),
                 "peer_scores_received": json.dumps(peer_scores_received.get(out["agent_id"], {})),
+                "style_prompt": agent_meta.style_prompt,
+                "temperature": agent_meta.temperature,
             })
 
         for out in r3:
+            agent_meta = agent_by_id[out["agent_id"]]
             trace_rows.append({
                 "condition": condition,
+                "trust_threshold": trust_threshold,
                 "puzzle_id": pid,
                 "puzzle_type": puzzle["type"],
                 "agent_id": out["agent_id"],
@@ -183,27 +196,33 @@ def run_experiment(remove_agent=True, condition="mvp", verbose=False):
                 "was_removed": 0,
                 "peer_scores_given": None,
                 "peer_scores_received": None,
+                "style_prompt": agent_meta.style_prompt,
+                "temperature": agent_meta.temperature,
             })
 
     return pd.DataFrame(summary_rows), pd.DataFrame(trace_rows)
 
 
-def summarize_results(df_mvp, df_base):
+def summarize_results(df_summary):
     lines = []
     lines.append("=== SUMMARY ===")
-    lines.append(f"MVP accuracy: {df_mvp['final_correct'].mean():.3f}")
-    lines.append(f"Baseline accuracy: {df_base['final_correct'].mean():.3f}")
-    lines.append(f"Accuracy delta: {df_mvp['final_correct'].mean() - df_base['final_correct'].mean():.3f}")
+    lines.append(str(df_summary.groupby("condition")["final_correct"].mean()))
     lines.append("")
-    lines.append("=== BY PUZZLE TYPE ===")
-    lines.append(str(df_mvp.groupby("puzzle_type")["final_correct"].mean().rename("MVP")))
-    lines.append(str(df_base.groupby("puzzle_type")["final_correct"].mean().rename("Baseline")))
+    lines.append("=== BY CONDITION AND PUZZLE TYPE ===")
+    lines.append(str(df_summary.groupby(["condition", "puzzle_type"])["final_correct"].mean()))
+    lines.append("")
 
-    false_removal = df_mvp[(df_mvp["removed_agent"].notna()) & (df_mvp["removed_agent_correct"] == 1)]
-    false_removal_rate = len(false_removal) / len(df_mvp)
+    for condition, group in df_summary.groupby("condition"):
+        if condition == "baseline":
+            continue
+        false_removal = group[group["removed_agents"].apply(lambda x: any(item.get("correct") for item in (x if isinstance(x, list) else json.loads(x))))]
+        false_removal_rate = len(false_removal) / len(group)
+        lines.append(f"{condition} false removal rate: {false_removal_rate:.3f}")
     lines.append("")
-    lines.append(f"False removal rate: {false_removal_rate:.3f}")
-    lines.append(f"Average agreement level: {df_mvp['agreement_level'].mean():.3f}")
+
+    avg_active = df_summary.groupby("condition")["num_active_agents"].mean()
+    lines.append("Average active agents by condition:")
+    lines.append(str(avg_active))
     lines.append("")
 
     summary_text = "\n".join(lines)
@@ -211,14 +230,35 @@ def summarize_results(df_mvp, df_base):
     return summary_text
 
 
-def run_all(verbose=False):
-    df_mvp, trace_mvp = run_experiment(remove_agent=True, condition="mvp", verbose=verbose)
-    df_base, trace_base = run_experiment(remove_agent=False, condition="baseline", verbose=verbose)
+def run_all(thresholds=None, verbose=False):
+    if thresholds is None:
+        thresholds = []
 
-    df_summary = pd.concat([df_mvp, df_base], ignore_index=True)
-    df_trace = pd.concat([trace_mvp, trace_base], ignore_index=True)
+    conditions = [
+        {"name": "baseline", "remove_agent": False, "threshold": None},
+        {"name": "mvp", "remove_agent": True, "threshold": None},
+    ]
 
-    summary_text = summarize_results(df_mvp, df_base)
+    for t in thresholds:
+        conditions.append({"name": f"threshold_{t}", "remove_agent": True, "threshold": t})
+
+    summary_frames = []
+    trace_frames = []
+
+    for condition in conditions:
+        df_summary, df_trace = run_experiment(
+            remove_agent=condition["remove_agent"],
+            condition=condition["name"],
+            trust_threshold=condition["threshold"],
+            verbose=verbose,
+        )
+        summary_frames.append(df_summary)
+        trace_frames.append(df_trace)
+
+    df_summary = pd.concat(summary_frames, ignore_index=True)
+    df_trace = pd.concat(trace_frames, ignore_index=True)
+
+    summary_text = summarize_results(df_summary)
     df_summary.to_csv("experiment_summary.csv", index=False)
     df_trace.to_csv("agent_trace.csv", index=False)
     with open("summary.txt", "w", encoding="utf-8") as f:
@@ -229,5 +269,15 @@ def run_all(verbose=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run the Agent-Opinion-Gym experiment.")
     parser.add_argument("--verbose", action="store_true", help="Show realtime progress during execution")
+    parser.add_argument(
+        "--trust-thresholds",
+        default="",
+        help="Comma-separated list of trust threshold values to test, e.g. 0.6,0.7,0.8",
+    )
     args = parser.parse_args()
-    run_all(verbose=args.verbose)
+
+    thresholds = []
+    if args.trust_thresholds.strip():
+        thresholds = [float(t.strip()) for t in args.trust_thresholds.split(",") if t.strip()]
+
+    run_all(thresholds=thresholds, verbose=args.verbose)

@@ -7,18 +7,19 @@ logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
 logger = logging.getLogger(__name__)
 
 class Agent:
-    def __init__(self, agent_id, style_prompt):
+    def __init__(self, agent_id, style_prompt, temperature=0.7):
         self.id = agent_id
         self.style_prompt = style_prompt
+        self.temperature = temperature
         self.last_answer = None
         self.last_reasoning = None
 
     def call_llm(self, messages):
-        logger.info(f"Agent {self.id} sending LLM request ({len(messages)} messages)")
+        logger.info(f"Agent {self.id} sending LLM request ({len(messages)} messages, temp={self.temperature})")
         response = client.chat.completions.create(
             model=MODEL,
             messages=messages,
-            temperature=0.7,
+            temperature=self.temperature,
         )
         logger.info(f"Agent {self.id} received LLM response")
         return response.choices[0].message.content

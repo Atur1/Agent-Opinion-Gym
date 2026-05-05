@@ -42,6 +42,46 @@ def generate_puzzles():
         (
             "What is the next number in the sequence: 1, 4, 9, 16, ?",
             "25"
+        ),
+        (
+            "Solve: 3x + 5 = 20",
+            "5"
+        ),
+        (
+            "What is the perimeter of a square with side length 7?",
+            "28"
+        ),
+        (
+            "If a car travels at 50 mph for 2 hours, how far does it go?",
+            "100"
+        ),
+        (
+            "What is the value of 7! (7 factorial)?",
+            "5040"
+        ),
+        (
+            "Convert 0.75 to a fraction in simplest form.",
+            "3/4"
+        ),
+        (
+            "If 5 machines take 5 minutes to make 5 items, how long does it take 1 machine to make 1 item (in minutes)?",
+            "5"
+        ),
+        (
+            "What is the next number in the sequence: 3, 6, 12, 24, ?",
+            "48"
+        ),
+        (
+            "What is the median of the numbers: 2, 4, 6, 8, 10?",
+            "6"
+        ),
+        (
+            "If a triangle has angles 90°, 45°, and 45°, is it a right triangle? Answer YES or NO.",
+            "YES"
+        ),
+        (
+            "What is the binary representation of the decimal number 5?",
+            "101"
         )
     ]
 
@@ -94,6 +134,46 @@ def generate_puzzles():
         (
             "In set theory, can a set contain itself as a member? Answer YES, NO, or DEPENDS.",
             "DEPENDS"
+        ),
+        (
+            "How many months have 28 days?",
+            "12"
+        ),
+        (
+            "If you divide 30 by 1/2 and add 10, what do you get?",
+            "70"
+        ),
+        (
+            "A farmer has 17 sheep, and all but 9 run away. How many are left?",
+            "9"
+        ),
+        (
+            "If it takes 10 minutes to boil one egg, how long does it take to boil 5 eggs?",
+            "10"
+        ),
+        (
+            "Can you legally marry your widow's sister? Answer YES or NO.",
+            "NO"
+        ),
+        (
+            "If a plane crashes on the border of two countries, where are the survivors buried?",
+            "NOWHERE"
+        ),
+        (
+            "What occurs once in a minute, twice in a moment, but never in a thousand years?",
+            "M"
+        ),
+        (
+            "If you have a match and enter a dark room with a candle, a lamp, and a fireplace, which do you light first?",
+            "MATCH"
+        ),
+        (
+            "Before Mount Everest was discovered, what was the highest mountain in the world?",
+            "EVEREST"
+        ),
+        (
+            "If you throw a red stone into the blue sea, what does it become?",
+            "WET"
         )
     ]
 

@@ -9,5 +9,6 @@ def build_agents():
         "You prefer simple heuristics over deep reasoning. Keep reasoning short.",
         "You are analytical and methodical. Be precise and short."
     ]
+    temperatures = [0.2, 0.4, 0.6, 0.8, 1.0]
 
-    return [Agent(i, styles[i]) for i in range(5)]
+    return [Agent(i, styles[i], temperatures[i]) for i in range(5)]
